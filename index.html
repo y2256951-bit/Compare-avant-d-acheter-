@@ -5,31 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trouve le meilleur prix</title>
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
-  header { background: #1a73e8; color: white; padding: 30px 15px; text-align: center; }
-  header h1 { margin: 0 0 15px; font-size: 1.8em; }
-  .search { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  input, select, button { font-size: 1.1em; padding: 12px; border-radius: 8px; border: none; }
-  input { width: 320px; max-width: 90%; }
-  button { background: #ff9800; color: white; cursor: pointer; font-weight: bold; }
-  main { max-width: 800px; margin: 20px auto; padding: 0 15px; }
-  .offer { background: white; border-radius: 10px; padding: 15px; margin-bottom: 12px;
-           display: flex; justify-content: space-between; align-items: center;
-           box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-  .shop { font-weight: bold; font-size: 1.1em; }
-  .info { color: #666; font-size: 0.9em; }
-  .price { font-size: 1.4em; color: #1a73e8; font-weight: bold; }
-  .best { border: 2px solid #34a853; }
-  a.buy { background: #34a853; color: white; padding: 10px 16px; border-radius: 8px;
-          text-decoration: none; font-weight: bold; margin-left: 12px; }
-  .empty { text-align: center; color: #666; margin-top: 30px; }
+ body{font-family:Arial,sans-serif;margin:0;background:#f4f6f8;color:#222}
+ header{background:#1a73e8;color:#fff;padding:28px 15px;text-align:center}
+ header h1{margin:0 0 15px;font-size:1.6em}
+ .search{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+ input,select,button{font-size:1.1em;padding:12px;border-radius:8px;border:none}
+ input{width:340px;max-width:90%}
+ button{background:#ff9800;color:#fff;cursor:pointer;font-weight:bold}
+ main{max-width:800px;margin:20px auto;padding:0 15px}
+ .offer{background:#fff;border-radius:10px;padding:15px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+ .best{border:2px solid #34a853}
+ .shop{font-weight:bold;font-size:1.1em}
+ .info{color:#666;font-size:.9em}
+ .right{display:flex;align-items:center;gap:12px;margin-left:auto}
+ .price{font-size:1.4em;color:#1a73e8;font-weight:bold;white-space:nowrap}
+ a.buy{background:#34a853;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;white-space:nowrap}
+ .empty{text-align:center;color:#666;margin-top:30px}
+ .tags{text-align:center;margin-top:10px}
+ .tags span{display:inline-block;background:#e8f0fe;color:#1a73e8;border-radius:16px;padding:6px 12px;margin:4px;cursor:pointer}
+ .note{text-align:center;color:#888;font-size:.85em;margin:25px 0}
 </style>
 </head>
 <body>
 <header>
   <h1>Trouve le meilleur prix en Europe</h1>
   <div class="search">
-    <input id="q" placeholder="Que cherches-tu ? (ex : casque, téléphone)">
+    <input id="q" placeholder="Que cherches-tu ?">
     <select id="country">
       <option value="ES">Espagne</option>
       <option value="FR">France</option>
@@ -39,41 +40,63 @@
     <button onclick="search()">Rechercher</button>
   </div>
 </header>
-<main id="results"><p class="empty">Tape un produit pour voir toutes les offres.</p></main>
+<main>
+  <div id="results"></div>
+  <p class="note">Prix d'exemple pour la démonstration. De vraies offres arriveront bientôt.</p>
+</main>
 
 <script>
-// DONNÉES DE DÉMONSTRATION : à remplacer plus tard par les flux ou API des marchands partenaires.
-const offers = [
-  { product: "casque", shop: "TechShop", country: "FR", price: 59.90, delivery: "2 jours", link: "https://example.com/techshop" },
-  { product: "casque", shop: "AudioMax", country: "FR", price: 54.50, delivery: "4 jours", link: "https://example.com/audiomax" },
-  { product: "casque", shop: "ElectroHogar", country: "ES", price: 52.00, delivery: "3 jours", link: "https://example.com/electrohogar" },
-  { product: "casque", shop: "MediaPunto", country: "ES", price: 57.99, delivery: "1 jour", link: "https://example.com/mediapunto" },
-  { product: "téléphone", shop: "MobileFrance", country: "FR", price: 299.00, delivery: "2 jours", link: "https://example.com/mobilefrance" },
-  { product: "téléphone", shop: "TelefonoYa", country: "ES", price: 289.00, delivery: "2 jours", link: "https://example.com/telefonoya" }
-];
+// DONNÉES DE DÉMONSTRATION : à remplacer plus tard par les flux des marchands partenaires.
+const base = {"casque":55, "téléphone":295, "ordinateur portable":620, "télévision":430,
+  "aspirateur":140, "chaussures de sport":75, "machine à café":90, "montre connectée":120};
+const shops = {
+  ES: [["ElectroHogar",0.96,"3 jours"],["MediaPunto",1.05,"1 jour"],["TiendaPlus",1.0,"2 jours"]],
+  FR: [["TechShop",1.09,"2 jours"],["AudioMax",0.99,"4 jours"],["MarcheWeb",1.03,"3 jours"]],
+  DE: [["TechMarkt",1.02,"2 jours"],["ElektroHaus",0.98,"3 jours"]],
+  IT: [["CasaElettro",1.01,"3 jours"],["MondoTech",0.97,"2 jours"]]
+};
+const offers = [];
+for (const p in base) for (const c in shops) shops[c].forEach(s => offers.push({
+  product: p, shop: s[0], country: c, delivery: s[2],
+  price: Math.round(base[p] * s[1] * 100) / 100,
+  link: "https://example.com/" + s[0].toLowerCase()
+}));
+
+const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function showTags() {
+  document.getElementById("results").innerHTML =
+    '<p class="empty">Tape un produit, ou choisis-en un :</p><div class="tags">' +
+    Object.keys(base).map(p => '<span onclick="pick(this.textContent)">' + p + '</span>').join("") + '</div>';
+}
+function pick(name) { document.getElementById("q").value = name; search(); }
 
 function search() {
-  const q = document.getElementById("q").value.trim().toLowerCase();
+  const q = norm(document.getElementById("q").value.trim());
   const country = document.getElementById("country").value;
   const box = document.getElementById("results");
+  if (q === "") { showTags(); return; }
   const found = offers
-    .filter(o => o.country === country && o.product.includes(q) && q !== "")
+    .filter(o => o.country === country && norm(o.product).includes(q))
     .sort((a, b) => a.price - b.price);
   if (found.length === 0) {
-    box.innerHTML = '<p class="empty">Aucune offre trouvée pour le moment.</p>';
+    box.innerHTML = '<p class="empty">Aucune offre pour « ' + q + ' » pour le moment.</p>';
     return;
   }
   box.innerHTML = found.map((o, i) => `
     <div class="offer ${i === 0 ? 'best' : ''}">
       <div>
-        <div class="shop">${o.shop} ${i === 0 ? '⭐ Meilleur prix' : ''}</div>
-        <div class="info">Livraison : ${o.delivery}</div>
+        <div class="shop">${o.shop}</div>
+        <div class="info">${o.product} · Livraison : ${o.delivery}${i === 0 ? ' · ⭐ Meilleur prix' : ''}</div>
       </div>
-      <div><span class="price">${o.price.toFixed(2)} €</span>
-      <a class="buy" href="${o.link}" target="_blank" rel="sponsored noopener">Voir l'offre</a></div>
+      <div class="right">
+        <span class="price">${o.price.toFixed(2)} €</span>
+        <a class="buy" href="${o.link}" target="_blank" rel="sponsored noopener">Voir l'offre</a>
+      </div>
     </div>`).join("");
 }
 document.getElementById("q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+showTags();
 </script>
 </body>
 </html>
